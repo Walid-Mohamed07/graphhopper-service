@@ -1,0 +1,48 @@
+services:
+  graphhopper:
+    build: ./graphhopper
+    restart: unless-stopped
+    environment:
+      JAVA_OPTS: ${JAVA_OPTS}
+      OSM_PBF_URL: ${OSM_PBF_URL}
+    volumes:
+      - graphhopper-data:/data
+    expose:
+      - "8989"
+
+  matrix-api:
+    build: ./matrix-api
+    restart: unless-stopped
+    depends_on:
+      - graphhopper
+    environment:
+      GRAPHHOPPER_BASE_URL: http://graphhopper:8989
+      MATRIX_CONCURRENCY: ${MATRIX_CONCURRENCY}
+      MATRIX_MAX_POINTS: ${MATRIX_MAX_POINTS}
+    expose:
+      - "3000"
+
+  swagger-ui:
+    image: swaggerapi/swagger-ui:latest
+    restart: unless-stopped
+    environment:
+      URL: /openapi.yaml
+    volumes:
+      - ./openapi.yaml:/usr/share/nginx/html/openapi.yaml:ro
+    expose:
+      - "8080"
+
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - graphhopper
+      - matrix-api
+      - swagger-ui
+    ports:
+      - "${GRAPHHOPPER_PUBLIC_PORT}:80"
+
+volumes:
+  graphhopper-data:

@@ -1,0 +1,124 @@
+openapi: 3.0.3
+info:
+  title: Commuter GraphHopper Service
+  version: 1.0.0
+  description: Self-hosted GraphHopper routing with a bounded matrix adapter.
+servers:
+  - url: /
+paths:
+  /matrix:
+    post:
+      summary: Calculate an all-to-all distance and duration matrix
+      operationId: matrix
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MatrixRequest"
+            example:
+              points:
+                - [31.2357, 30.0444]
+                - [31.2400, 30.0500]
+                - [31.2500, 30.0600]
+              profile: car
+      responses:
+        "200":
+          description: Distances in meters and times in seconds.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatrixResponse"
+        "400":
+          description: Invalid request.
+  /route:
+    post:
+      summary: Calculate a GraphHopper route
+      operationId: route
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [points, profile]
+              properties:
+                points:
+                  type: array
+                  minItems: 2
+                  items:
+                    $ref: "#/components/schemas/Point"
+                profile:
+                  type: string
+                  default: car
+                calc_points:
+                  type: boolean
+                  default: true
+            example:
+              points:
+                - [31.2357, 30.0444]
+                - [31.2500, 30.0600]
+              profile: car
+              calc_points: true
+      responses:
+        "200":
+          description: GraphHopper route response.
+  /info:
+    get:
+      summary: Inspect the loaded graph and profiles
+      operationId: info
+      responses:
+        "200":
+          description: GraphHopper graph information.
+  /health:
+    get:
+      summary: Check GraphHopper readiness
+      operationId: health
+      responses:
+        "200":
+          description: GraphHopper is ready.
+        "503":
+          description: GraphHopper is importing data or unavailable.
+components:
+  schemas:
+    Point:
+      type: array
+      minItems: 2
+      maxItems: 2
+      items:
+        type: number
+        format: double
+      description: Coordinate in [longitude, latitude] order.
+      example: [31.2357, 30.0444]
+    MatrixRequest:
+      type: object
+      required: [points]
+      properties:
+        points:
+          type: array
+          minItems: 2
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/Point"
+        profile:
+          type: string
+          default: car
+    MatrixResponse:
+      type: object
+      properties:
+        distances:
+          type: array
+          description: Distance matrix in meters.
+          items:
+            type: array
+            items:
+              type: number
+              nullable: true
+        times:
+          type: array
+          description: Duration matrix in seconds.
+          items:
+            type: array
+            items:
+              type: integer
+              nullable: true
